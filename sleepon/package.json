@@ -1,0 +1,31 @@
+{
+  "name": "sleepon",
+  "version": "1.0.0",
+  "private": true,
+  "main": "node_modules/expo/AppEntry.js",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
+    "web": "expo start --web",
+    "lint": "expo lint"
+  },
+  "dependencies": {
+    "@expo/vector-icons": "^15.0.2",
+    "@react-native-async-storage/async-storage": "2.2.0",
+    "expo": "^55.0.9",
+    "expo-audio": "~55.0.9",
+    "expo-blur": "~55.0.9",
+    "expo-linear-gradient": "~55.0.8",
+    "expo-status-bar": "~55.0.4",
+    "react": "^19.2.0",
+    "react-native": "^0.83.0",
+    "react-native-safe-area-context": "~5.6.2"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.25.2",
+    "@types/react": "^19.2.14",
+    "babel-preset-expo": "~55.0.13",
+    "typescript": "~5.8.3"
+  }
+}
