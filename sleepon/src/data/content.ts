@@ -25,6 +25,7 @@ export type AudioTrack = {
   audioUrl: string;
   artworkUrl?: string;
   category: TrackCategory;
+  moodTags: string[];
 };
 
 export const moods: Mood[] = [
@@ -54,6 +55,7 @@ export const sleepStories: AudioTrack[] = [
     artist: "SleepOn Originals",
     audioUrl: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3",
     category: "story",
+    moodTags: ["peaceful", "restless"],
   },
   {
     id: "moonlit-tides",
@@ -67,6 +69,7 @@ export const sleepStories: AudioTrack[] = [
     artist: "SleepOn Originals",
     audioUrl: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3",
     category: "story",
+    moodTags: ["anxious", "restless"],
   },
 ];
 
@@ -83,6 +86,7 @@ export const ambientSounds: AudioTrack[] = [
     artist: "SleepOn Atmospheres",
     audioUrl: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3",
     category: "sound",
+    moodTags: ["peaceful", "anxious"],
   },
   {
     id: "night-garden",
@@ -96,6 +100,7 @@ export const ambientSounds: AudioTrack[] = [
     artist: "SleepOn Atmospheres",
     audioUrl: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-9.mp3",
     category: "sound",
+    moodTags: ["restless", "drained"],
   },
   {
     id: "deep-drift",
@@ -109,6 +114,7 @@ export const ambientSounds: AudioTrack[] = [
     artist: "SleepOn Atmospheres",
     audioUrl: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-10.mp3",
     category: "sound",
+    moodTags: ["drained", "peaceful"],
   },
 ];
 

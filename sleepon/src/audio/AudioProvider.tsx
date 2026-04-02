@@ -20,6 +20,8 @@ const SLEEP_TIMER_STORAGE_KEY = "sleepon:sleep-timer";
 const RECENT_TRACKS_STORAGE_KEY = "sleepon:recent-tracks";
 const FAVORITE_TRACKS_STORAGE_KEY = "sleepon:favorite-tracks";
 const SAVE_INTERVAL_SECONDS = 5;
+const FADE_OUT_DURATION_MS = 6000;
+const FADE_OUT_TICK_MS = 200;
 
 type AudioContextValue = {
   activeTrack: AudioTrack | null;
@@ -60,6 +62,8 @@ export function AudioProvider({ children }: AudioProviderProps) {
   const [sleepTimerRemaining, setSleepTimerRemaining] = useState(0);
   const restorePositionRef = useRef<number | null>(null);
   const lastSavedSnapshotRef = useRef("");
+  const fadeIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const isFadingRef = useRef(false);
 
   useEffect(() => {
     void setAudioModeAsync({
@@ -67,7 +71,21 @@ export function AudioProvider({ children }: AudioProviderProps) {
       shouldPlayInBackground: true,
       interruptionMode: "doNotMix",
     });
+    player.volume = 1;
   }, []);
+
+  const stopFadeOut = (restoreVolume = true) => {
+    if (fadeIntervalRef.current) {
+      clearInterval(fadeIntervalRef.current);
+      fadeIntervalRef.current = null;
+    }
+
+    isFadingRef.current = false;
+
+    if (restoreVolume) {
+      player.volume = 1;
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -154,7 +172,9 @@ export function AudioProvider({ children }: AudioProviderProps) {
   const playTrack = (track: AudioTrack) => {
     const isSameTrack = activeTrack?.id === track.id;
 
+    stopFadeOut();
     player.loop = track.category === "sound";
+    player.volume = 1;
 
     if (!isSameTrack) {
       player.replace({
@@ -191,6 +211,8 @@ export function AudioProvider({ children }: AudioProviderProps) {
       return;
     }
 
+    stopFadeOut();
+    player.volume = 1;
     player.play();
   };
 
@@ -201,8 +223,10 @@ export function AudioProvider({ children }: AudioProviderProps) {
   };
 
   const clearCurrentTrack = () => {
+    stopFadeOut();
     player.pause();
     player.clearLockScreenControls();
+    player.volume = 1;
     setActiveTrack(null);
     setSleepTimerEndsAt(null);
     restorePositionRef.current = null;
@@ -212,10 +236,13 @@ export function AudioProvider({ children }: AudioProviderProps) {
 
   const setSleepTimer = (minutes: number | null) => {
     if (minutes === null) {
+      stopFadeOut();
       setSleepTimerEndsAt(null);
       return;
     }
 
+    stopFadeOut();
+    player.volume = 1;
     setSleepTimerEndsAt(Date.now() + minutes * 60 * 1000);
   };
 
@@ -260,6 +287,7 @@ export function AudioProvider({ children }: AudioProviderProps) {
 
   useEffect(() => {
     if (sleepTimerEndsAt === null) {
+      stopFadeOut();
       setSleepTimerRemaining(0);
       void AsyncStorage.removeItem(SLEEP_TIMER_STORAGE_KEY);
       return;
@@ -274,10 +302,36 @@ export function AudioProvider({ children }: AudioProviderProps) {
       const remainingMs = sleepTimerEndsAt - Date.now();
 
       if (remainingMs <= 0) {
+        stopFadeOut();
         setSleepTimerEndsAt(null);
         setSleepTimerRemaining(0);
         player.pause();
+        player.volume = 1;
         return;
+      }
+
+      if (
+        remainingMs <= FADE_OUT_DURATION_MS &&
+        status.playing &&
+        !isFadingRef.current
+      ) {
+        isFadingRef.current = true;
+        const fadeStartVolume = player.volume;
+        const fadeStartedAt = Date.now();
+
+        fadeIntervalRef.current = setInterval(() => {
+          const elapsed = Date.now() - fadeStartedAt;
+          const progress = Math.min(1, elapsed / remainingMs);
+          player.volume = Math.max(0, fadeStartVolume * (1 - progress));
+
+          if (progress >= 1) {
+            stopFadeOut(false);
+            player.pause();
+            player.volume = 1;
+            setSleepTimerEndsAt(null);
+            setSleepTimerRemaining(0);
+          }
+        }, FADE_OUT_TICK_MS);
       }
 
       setSleepTimerRemaining(Math.ceil(remainingMs / 1000));
@@ -289,7 +343,13 @@ export function AudioProvider({ children }: AudioProviderProps) {
     return () => {
       clearInterval(interval);
     };
-  }, [player, sleepTimerEndsAt]);
+  }, [player, sleepTimerEndsAt, status.playing]);
+
+  useEffect(() => {
+    return () => {
+      stopFadeOut(false);
+    };
+  }, []);
 
   const value: AudioContextValue = {
     activeTrack,

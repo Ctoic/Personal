@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "SleepOn",
-    "slug": "sleepon",
+    "slug": "sleepon-mobile-app",
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
@@ -10,12 +10,19 @@
       "backgroundColor": "#080B1A"
     },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.ctoic.sleeponmobileapp"
     },
     "android": {
+      "package": "com.ctoic.sleeponmobileapp",
       "adaptiveIcon": {
         "backgroundColor": "#080B1A"
-      }
+      },
+      "permissions": [
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
+      ]
     },
     "web": {
       "bundler": "metro"
@@ -30,6 +37,12 @@
           "microphonePermission": false
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "5834785f-b5fe-4d06-961d-f3a38712d9a0"
+      }
+    },
+    "owner": "ctoic"
   }
 }

@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSleepAudio } from "../audio/AudioProvider";
 import { palette } from "../theme";
 
-const SLEEP_TIMER_OPTIONS = [10, 20, 30];
+const SLEEP_TIMER_OPTIONS = [10, 20, 30, 45, 60];
 
 type MiniPlayerProps = {
   onOpen?: () => void;

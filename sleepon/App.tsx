@@ -8,12 +8,14 @@ import { AudioProvider, useSleepAudio } from "./src/audio/AudioProvider";
 import { BottomBar, type AppTab } from "./src/components/BottomBar";
 import { BreathingOrb } from "./src/components/BreathingOrb";
 import { ContentCard } from "./src/components/ContentCard";
+import { FilterChips } from "./src/components/FilterChips";
 import { FullPlayer } from "./src/components/FullPlayer";
 import { GlassCard } from "./src/components/GlassCard";
 import { GlowButton } from "./src/components/GlowButton";
 import { MiniPlayer } from "./src/components/MiniPlayer";
 import { MoodSelector } from "./src/components/MoodSelector";
 import { ProgressCard } from "./src/components/ProgressCard";
+import { SearchField } from "./src/components/SearchField";
 import { SectionHeader } from "./src/components/SectionHeader";
 import { TrackRow } from "./src/components/TrackRow";
 import {
@@ -71,7 +73,18 @@ function SleepApp() {
 
 function HomeTab() {
   const [selectedMood, setSelectedMood] = useState(moods[2].id);
-  const { isPlaying, isTrackActive, playTrack, togglePlayback } = useSleepAudio();
+  const {
+    activeTrack,
+    favoriteTracks,
+    isPlaying,
+    isTrackActive,
+    playTrack,
+    recentTracks,
+    togglePlayback,
+  } = useSleepAudio();
+  const recommendedTracks = allTracks
+    .filter((track) => track.moodTags.includes(selectedMood))
+    .slice(0, 2);
 
   return (
     <ScrollView
@@ -119,6 +132,20 @@ function HomeTab() {
         selectedMood={selectedMood}
         onSelect={setSelectedMood}
       />
+
+      <SectionHeader
+        title="Picked For Your Mood"
+        subtitle="A few tracks that fit how tonight feels right now."
+      />
+      <View style={styles.cardGrid}>
+        {recommendedTracks.map((track) => (
+          <PlayableContentCard
+            key={track.id}
+            track={track}
+            compact
+          />
+        ))}
+      </View>
 
       <SectionHeader
         title="Guided Breathing"
@@ -172,12 +199,45 @@ function HomeTab() {
         subtitle="Track momentum without pressure. Small wins count."
       />
       <ProgressCard data={progressSummary} />
+
+      <View style={styles.quickStatsRow}>
+        <GlassCard style={styles.statCard}>
+          <Text style={styles.statValue}>{recentTracks.length}</Text>
+          <Text style={styles.statLabel}>Recent sessions</Text>
+        </GlassCard>
+        <GlassCard style={styles.statCard}>
+          <Text style={styles.statValue}>{favoriteTracks.length}</Text>
+          <Text style={styles.statLabel}>Saved tracks</Text>
+        </GlassCard>
+        <GlassCard style={styles.statCard}>
+          <Text style={styles.statValue}>
+            {activeTrack ? activeTrack.title.split(" ")[0] : "Calm"}
+          </Text>
+          <Text style={styles.statLabel}>Current vibe</Text>
+        </GlassCard>
+      </View>
     </ScrollView>
   );
 }
 
 function LibraryTab() {
   const { favoriteTracks } = useSleepAudio();
+  const [query, setQuery] = useState("");
+  const [activeFilter, setActiveFilter] = useState("All");
+  const normalizedQuery = query.trim().toLowerCase();
+  const filteredTracks = allTracks.filter((track) => {
+    const matchesFilter =
+      activeFilter === "All" ||
+      (activeFilter === "Stories" && track.category === "story") ||
+      (activeFilter === "Sounds" && track.category === "sound");
+    const matchesQuery =
+      normalizedQuery.length === 0 ||
+      track.title.toLowerCase().includes(normalizedQuery) ||
+      track.subtitle.toLowerCase().includes(normalizedQuery) ||
+      track.artist.toLowerCase().includes(normalizedQuery);
+
+    return matchesFilter && matchesQuery;
+  });
 
   return (
     <ScrollView
@@ -187,6 +247,16 @@ function LibraryTab() {
       <SectionHeader
         title="Your Library"
         subtitle="Browse all stories and calming soundscapes from one place."
+      />
+      <SearchField
+        value={query}
+        onChangeText={setQuery}
+        placeholder="Search tracks, artists, or moods"
+      />
+      <FilterChips
+        options={["All", "Stories", "Sounds"]}
+        selected={activeFilter}
+        onSelect={setActiveFilter}
       />
 
       {favoriteTracks.length > 0 ? (
@@ -208,7 +278,7 @@ function LibraryTab() {
         subtitle="Everything currently available in this demo catalog."
       />
       <View style={styles.listSection}>
-        {allTracks.map((track) => (
+        {filteredTracks.map((track) => (
           <PlayableTrackRow key={track.id} track={track} />
         ))}
       </View>
@@ -230,11 +300,31 @@ function HistoryTab() {
       />
 
       {recentTracks.length > 0 ? (
-        <View style={styles.listSection}>
-          {recentTracks.map((track) => (
-            <PlayableTrackRow key={track.id} track={track} />
-          ))}
-        </View>
+        <>
+          <View style={styles.quickStatsRow}>
+            <GlassCard style={styles.statCard}>
+              <Text style={styles.statValue}>{recentTracks.length}</Text>
+              <Text style={styles.statLabel}>Recent plays</Text>
+            </GlassCard>
+            <GlassCard style={styles.statCard}>
+              <Text style={styles.statValue}>
+                {recentTracks.filter((track) => track.category === "sound").length}
+              </Text>
+              <Text style={styles.statLabel}>Sound sessions</Text>
+            </GlassCard>
+            <GlassCard style={styles.statCard}>
+              <Text style={styles.statValue}>
+                {recentTracks.filter((track) => track.category === "story").length}
+              </Text>
+              <Text style={styles.statLabel}>Story sessions</Text>
+            </GlassCard>
+          </View>
+          <View style={styles.listSection}>
+            {recentTracks.map((track) => (
+              <PlayableTrackRow key={track.id} track={track} />
+            ))}
+          </View>
+        </>
       ) : (
         <GlassCard>
           <Text style={styles.emptyTitle}>Nothing here yet</Text>
@@ -250,6 +340,8 @@ function HistoryTab() {
 
 function ProfileTab() {
   const { favoriteTracks, sleepTimerRemaining } = useSleepAudio();
+  const [remindersEnabled, setRemindersEnabled] = useState(true);
+  const [immersiveModeEnabled, setImmersiveModeEnabled] = useState(true);
 
   return (
     <ScrollView
@@ -275,6 +367,26 @@ function ProfileTab() {
         <Text style={styles.settingsLine}>
           Favorites saved: {favoriteTracks.length}
         </Text>
+      </GlassCard>
+
+      <GlassCard style={styles.settingsCard}>
+        <Text style={styles.settingsTitle}>Comfort Controls</Text>
+        <View style={styles.toggleRow}>
+          <Text style={styles.toggleLabel}>Bedtime reminders</Text>
+          <FilterChips
+            options={["On", "Off"]}
+            selected={remindersEnabled ? "On" : "Off"}
+            onSelect={(value) => setRemindersEnabled(value === "On")}
+          />
+        </View>
+        <View style={styles.toggleRow}>
+          <Text style={styles.toggleLabel}>Immersive player mood</Text>
+          <FilterChips
+            options={["On", "Off"]}
+            selected={immersiveModeEnabled ? "On" : "Off"}
+            onSelect={(value) => setImmersiveModeEnabled(value === "On")}
+          />
+        </View>
       </GlassCard>
 
       <GlassCard style={styles.settingsCard}>
@@ -465,6 +577,26 @@ const styles = StyleSheet.create({
   listSection: {
     gap: 12,
   },
+  quickStatsRow: {
+    flexDirection: "row",
+    gap: 12,
+  },
+  statCard: {
+    flex: 1,
+    minHeight: 92,
+    justifyContent: "center",
+  },
+  statValue: {
+    color: palette.textPrimary,
+    fontSize: 24,
+    fontWeight: "800",
+    marginBottom: 6,
+  },
+  statLabel: {
+    color: palette.textMuted,
+    fontSize: 12,
+    lineHeight: 18,
+  },
   emptyTitle: {
     color: palette.textPrimary,
     fontSize: 18,
@@ -488,5 +620,13 @@ const styles = StyleSheet.create({
     color: palette.textSecondary,
     fontSize: 14,
     lineHeight: 22,
+  },
+  toggleRow: {
+    gap: 10,
+  },
+  toggleLabel: {
+    color: palette.textSecondary,
+    fontSize: 14,
+    fontWeight: "700",
   },
 });
